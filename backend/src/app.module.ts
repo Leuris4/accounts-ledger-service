@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
+import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin/landingPage/default';
 import type { Request } from 'express';
 
 import { AppController } from './app.controller';
@@ -33,6 +34,12 @@ import { createDatabaseOptions } from './database/database.config';
       driver: ApolloDriver,
       autoSchemaFile: true,
       sortSchema: true,
+      playground: false,
+      plugins: [
+        ApolloServerPluginLandingPageLocalDefault({
+          embed: true,
+        }),
+      ],
       context: ({ req }: { req: Request }) => ({ req }),
     }),
     RedisModule,
