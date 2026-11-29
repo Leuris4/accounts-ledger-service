@@ -17,6 +17,4 @@ function getEnv(key: string): string {
   return value;
 }
 
-export default new DataSource(
-  createDatabaseOptions(getEnv),
-);
+export default new DataSource(createDatabaseOptions(getEnv));

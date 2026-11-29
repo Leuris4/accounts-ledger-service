@@ -18,12 +18,10 @@ import { createDatabaseOptions } from './database/database.config';
     }),
 
     TypeOrmModule.forRootAsync({
-  inject: [ConfigService],
-  useFactory: (config: ConfigService) =>
-    createDatabaseOptions(
-      (key) => config.getOrThrow<string>(key),
-    ),
-}),
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) =>
+        createDatabaseOptions((key) => config.getOrThrow<string>(key)),
+    }),
 
     GraphQLModule.forRoot<ApolloDriverConfig>({
       driver: ApolloDriver,
