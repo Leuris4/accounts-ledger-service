@@ -12,6 +12,7 @@ import { AppResolver } from './app.resolver';
 import { RedisModule } from './common/redis/redis.module';
 import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { AccountsModule } from './modules/accounts/accounts.module';
 
 import { createDatabaseOptions } from './database/database.config';
 
@@ -37,6 +38,7 @@ import { createDatabaseOptions } from './database/database.config';
     RedisModule,
     UsersModule,
     AuthModule,
+    AccountsModule,
   ],
   controllers: [AppController],
   providers: [AppService, AppResolver],
