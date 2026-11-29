@@ -17,6 +17,8 @@ async function bootstrap() {
 
   const port = Number(config.getOrThrow<string>('PORT'));
 
+  app.enableShutdownHooks();
+
   await app.listen(port);
 }
 

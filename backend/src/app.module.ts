@@ -8,6 +8,9 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AppResolver } from './app.resolver';
 
+import { RedisModule } from './common/redis/redis.module';
+import { UsersModule } from './modules/users/users.module';
+
 import { createDatabaseOptions } from './database/database.config';
 
 @Module({
@@ -28,6 +31,8 @@ import { createDatabaseOptions } from './database/database.config';
       autoSchemaFile: true,
       sortSchema: true,
     }),
+    RedisModule,
+    UsersModule,
   ],
   controllers: [AppController],
   providers: [AppService, AppResolver],
