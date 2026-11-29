@@ -3,10 +3,15 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
+import type { Request } from 'express';
 
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AppResolver } from './app.resolver';
+
+import { RedisModule } from './common/redis/redis.module';
+import { UsersModule } from './modules/users/users.module';
+import { AuthModule } from './modules/auth/auth.module';
 
 import { createDatabaseOptions } from './database/database.config';
 
@@ -27,7 +32,11 @@ import { createDatabaseOptions } from './database/database.config';
       driver: ApolloDriver,
       autoSchemaFile: true,
       sortSchema: true,
+      context: ({ req }: { req: Request }) => ({ req }),
     }),
+    RedisModule,
+    UsersModule,
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [AppService, AppResolver],
