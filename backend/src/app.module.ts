@@ -8,6 +8,8 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AppResolver } from './app.resolver';
 
+import { createDatabaseOptions } from './database/database.config';
+
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -17,16 +19,8 @@ import { AppResolver } from './app.resolver';
 
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        type: 'postgres',
-        host: config.getOrThrow<string>('DB_HOST'),
-        port: Number(config.getOrThrow<string>('DB_PORT')),
-        username: config.getOrThrow<string>('DB_USERNAME'),
-        password: config.getOrThrow<string>('DB_PASSWORD'),
-        database: config.getOrThrow<string>('DB_DATABASE'),
-        autoLoadEntities: true,
-        synchronize: false,
-      }),
+      useFactory: (config: ConfigService) =>
+        createDatabaseOptions((key) => config.getOrThrow<string>(key)),
     }),
 
     GraphQLModule.forRoot<ApolloDriverConfig>({
