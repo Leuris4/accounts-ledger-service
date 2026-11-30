@@ -15,6 +15,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       lazyConnect: true,
       connectTimeout: 5000,
       maxRetriesPerRequest: 1,
+      db: Number(config.get<string>('REDIS_DB', '0')),
     });
 
     this.client.on('error', (error: Error) => {
