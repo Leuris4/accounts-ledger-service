@@ -8,6 +8,8 @@ export class CreateAccountInput {
   @Field(() => String, { nullable: true })
   @IsOptional()
   @IsString()
-  @Matches(MONEY_PATTERN)
+  @Matches(MONEY_PATTERN, {
+    message: 'Initial deposit must have up to two decimal places',
+  })
   initialDeposit?: string | null;
 }

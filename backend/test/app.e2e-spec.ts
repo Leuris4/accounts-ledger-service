@@ -1,4 +1,4 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
@@ -7,6 +7,9 @@ import { DataSource } from 'typeorm';
 
 import { AppModule } from '../src/app.module';
 import { RedisService } from '../src/common/redis/redis.service';
+import { AccountsService } from '../src/modules/accounts/accounts.service';
+import { Account } from '../src/modules/accounts/entities/account.entity';
+import { createValidationPipe } from '../src/common/pipes/validation.pipe';
 
 interface GraphQLResponse<T> {
   data?: T | null;
@@ -243,13 +246,7 @@ describe('Accounts & Ledger Service (e2e)', () => {
 
     app = moduleFixture.createNestApplication<INestApplication<App>>();
 
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
-    );
+    app.useGlobalPipes(createValidationPipe());
 
     dataSource = app.get(DataSource);
 
@@ -472,6 +469,38 @@ describe('Accounts & Ledger Service (e2e)', () => {
       ).accounts;
 
       expect(ownAccounts.some((account) => account.id === accountId)).toBe(false);
+    });
+    it('retries account creation after an account number collision', async () => {
+      const existingId = await createAccount(owner.accessToken);
+
+      const existing = await dataSource.getRepository(Account).findOneByOrFail({ id: existingId });
+
+      const service = app.get(AccountsService);
+
+      const generator = service as unknown as {
+        generateAccountNumber(): string;
+      };
+
+      const spy = jest
+        .spyOn(generator, 'generateAccountNumber')
+        .mockReturnValueOnce(existing.accountNumber);
+
+      try {
+        const newId = await createAccount(owner.accessToken, '100.00');
+
+        const created = await dataSource.getRepository(Account).findOneByOrFail({ id: newId });
+
+        expect(spy).toHaveBeenCalledTimes(2);
+        expect(created.accountNumber).not.toBe(existing.accountNumber);
+
+        expect(await getBalance(owner.accessToken, newId)).toEqual({
+          balance: '100.00',
+          totalCredits: '100.00',
+          totalDebits: '0.00',
+        });
+      } finally {
+        spy.mockRestore();
+      }
     });
   });
 
