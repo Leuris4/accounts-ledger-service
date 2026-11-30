@@ -5,6 +5,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Button } from '../../../components/atoms/Button';
 import { Input } from '../../../components/atoms/Input';
 import { colors } from '../../../theme/colors';
+import { DateInput } from '../../../components/atoms/DateInput';
 
 import type { RootStackParamList } from '../../../navigation/navigation.types';
 
@@ -110,13 +111,13 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
         editable={!loading}
       />
 
-      <Input
+      <DateInput
         label="Fecha de nacimiento"
-        placeholder="AAAA-MM-DD"
         value={birthDate}
-        onChangeText={setBirthDate}
-        maxLength={10}
-        editable={!loading}
+        onChange={setBirthDate}
+        maximumDate={new Date()}
+        defaultDate={new Date(2000, 0, 1)}
+        disabled={loading}
       />
 
       <Input

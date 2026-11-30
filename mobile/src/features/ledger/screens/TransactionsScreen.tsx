@@ -12,6 +12,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Button } from '../../../components/atoms/Button';
 import { Input } from '../../../components/atoms/Input';
 import { Screen } from '../../../components/molecules/Screen';
+import { DateInput } from '../../../components/atoms/DateInput';
 
 import { colors } from '../../../theme/colors';
 import { shared } from '../../../theme/shared.styles';
@@ -198,20 +199,20 @@ export function TransactionsScreen({ route }: Props) {
           ))}
         </View>
 
-        <Input
+        <DateInput
           label="Desde"
-          placeholder="AAAA-MM-DD"
           value={from}
-          onChangeText={setFrom}
-          maxLength={10}
+          onChange={setFrom}
+          disabled={loading}
+          clearable
         />
 
-        <Input
+        <DateInput
           label="Hasta"
-          placeholder="AAAA-MM-DD"
           value={to}
-          onChangeText={setTo}
-          maxLength={10}
+          onChange={setTo}
+          disabled={loading}
+          clearable
         />
 
         {!!filterError && (
