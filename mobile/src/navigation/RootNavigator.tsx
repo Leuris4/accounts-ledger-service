@@ -12,6 +12,10 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { LoginScreen } from '../features/auth/screens/LoginScreen';
 import { RegisterScreen } from '../features/auth/screens/RegisterScreen';
 import { AccountsScreen } from '../features/accounts/screens/AccountsScreen';
+import { CreateAccountScreen } from '../features/accounts/screens/CreateAccountScreen';
+import { AccountDetailScreen } from '../features/accounts/screens/AccountDetailScreen';
+import { TransactionScreen } from '../features/ledger/screens/TransactionScreen';
+import { TransactionsScreen } from '../features/ledger/screens/TransactionsScreen';
 
 import {
   restoreSession,
@@ -72,7 +76,37 @@ export function RootNavigator() {
               component={AccountsScreen}
               options={{ title: 'Mis cuentas' }}
             />
+
+            <Stack.Screen
+              name="CreateAccount"
+              component={CreateAccountScreen}
+              options={{ title: 'Abrir cuenta' }}
+            />
+
+            <Stack.Screen
+              name="AccountDetail"
+              component={AccountDetailScreen}
+              options={{ title: 'Detalle de cuenta' }}
+            />
+
+            <Stack.Screen
+              name="Transaction"
+              component={TransactionScreen}
+              options={({ route }) => ({
+                title:
+                  route.params.type === 'CREDIT'
+                    ? 'Depósito'
+                    : 'Retiro',
+              })}
+            />
+
+            <Stack.Screen
+              name="Transactions"
+              component={TransactionsScreen}
+              options={{ title: 'Historial' }}
+            />
           </Stack.Group>
+
         ) : (
           <Stack.Group
             navigationKey="public"

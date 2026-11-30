@@ -1,46 +1,85 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  Text,
+  View,
+} from 'react-native';
 
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { Button } from '../../../components/atoms/Button';
+import { Screen } from '../../../components/molecules/Screen';
+import { shared } from '../../../theme/shared.styles';
 import { colors } from '../../../theme/colors';
+import { formatMoney } from '../../../utils/money';
 import { authenticatedRequest } from '../../../lib/authenticated-request';
 
 import { me, logout } from '../../auth/auth.api';
-import { getSession, sameSession, setSession } from '../../auth/session.store';
-import type { User } from '../../auth/auth.types';
+import {
+  getSession,
+  sameSession,
+  setSession,
+} from '../../auth/session.store';
 
-export function AccountsScreen() {
+import type { User } from '../../auth/auth.types';
+import type { RootStackParamList } from '../../../navigation/navigation.types';
+
+import { getAccounts } from '../accounts.api';
+import type { Account } from '../accounts.types';
+
+type Props = NativeStackScreenProps<RootStackParamList, 'Accounts'>;
+
+export function AccountsScreen({ navigation }: Props) {
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [loading, setLoading] = useState(true);
   const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState('');
+  const [revision, setRevision] = useState(0);
 
-  const loadProfile = useCallback(async () => {
-    setLoading(true);
-    setError('');
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
 
-    try {
-      const profile = await authenticatedRequest(me);
+      setLoading(true);
+      setError('');
 
-      setUser(profile);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'No se pudo cargar el perfil.',
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+      async function load() {
+        try {
+          const [profile, items] = await Promise.all([
+            authenticatedRequest(me),
+            authenticatedRequest(getAccounts),
+          ]);
 
-  useEffect(() => {
-    void loadProfile();
-  }, [loadProfile]);
+          if (active) {
+            setUser(profile);
+            setAccounts(items);
+          }
+        } catch (err) {
+          if (active) {
+            setError(
+              err instanceof Error
+                ? err.message
+                : 'No se pudieron cargar las cuentas.',
+            );
+          }
+        } finally {
+          if (active) setLoading(false);
+        }
+      }
 
-  async function handleLogout(): Promise<void> {
+      void load();
+
+      return () => {
+        active = false;
+      };
+    }, [revision]),
+  );
+
+  async function handleLogout() {
     setLoggingOut(true);
 
     const previous = getSession();
@@ -49,8 +88,8 @@ export function AccountsScreen() {
       await authenticatedRequest(logout);
     } catch {
       Alert.alert(
-        'Sesión local cerrada',
-        'No se pudo confirmar el cierre de sesión en el servidor.',
+        'Sesión local',
+        'No se pudo confirmar el cierre en el servidor.',
       );
     } finally {
       try {
@@ -59,7 +98,7 @@ export function AccountsScreen() {
         }
       } catch {
         Alert.alert(
-          'Error de almacenamiento',
+          'Error',
           'No se pudieron eliminar las credenciales guardadas.',
         );
       }
@@ -69,89 +108,80 @@ export function AccountsScreen() {
   }
 
   return (
-    <SafeAreaView edges={['bottom']} style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.container}>
-        <Text style={styles.greeting}>
-          Hola{user ? `, ${user.firstName}` : ''}
-        </Text>
+    <Screen>
+      <Text style={shared.heading}>
+        Hola{user ? `, ${user.firstName}` : ''}
+      </Text>
 
-        <Text style={styles.subtitle}>
-          Bienvenido a tu espacio financiero.
-        </Text>
+      <Text style={shared.muted}>
+        Administra tus cuentas bancarias.
+      </Text>
 
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Mi perfil</Text>
+      <Button
+        title="Abrir nueva cuenta"
+        disabled={loggingOut}
+        onPress={() => navigation.navigate('CreateAccount')}
+      />
 
-          {user && (
-            <>
-              <Text style={styles.name}>
-                {user.firstName} {user.lastName}
-              </Text>
+      <View style={shared.row}>
+        <Text style={shared.title}>Mis cuentas</Text>
 
-              <Text style={styles.subtitle}>{user.email}</Text>
-            </>
-          )}
+        <Pressable
+          accessibilityRole="button"
+          disabled={loading}
+          onPress={() => setRevision((value) => value + 1)}
+        >
+          <Text style={{ color: colors.primary }}>Actualizar</Text>
+        </Pressable>
+      </View>
 
-          {!!error && (
-            <Text style={styles.error}>{error}</Text>
-          )}
-
-          <Button
-            title="Actualizar perfil"
-            variant="secondary"
-            loading={loading}
-            disabled={loggingOut}
-            onPress={() => void loadProfile()}
-          />
+      {loading ? (
+        <ActivityIndicator color={colors.primary} />
+      ) : error ? (
+        <Text style={shared.error}>{error}</Text>
+      ) : accounts.length === 0 ? (
+        <View style={shared.card}>
+          <Text style={shared.title}>Aún no tienes cuentas</Text>
+          <Text style={shared.muted}>
+            Abre tu primera cuenta para comenzar.
+          </Text>
         </View>
+      ) : (
+        accounts.map((account) => (
+          <Pressable
+            key={account.id}
+            accessibilityRole="button"
+            disabled={loggingOut}
+            style={shared.card}
+            onPress={() =>
+              navigation.navigate('AccountDetail', {
+                accountId: account.id,
+              })
+            }
+          >
+            <Text style={shared.muted}>Cuenta de ahorro</Text>
 
-        <Button
-          title="Cerrar sesión"
-          variant="danger"
-          loading={loggingOut}
-          onPress={() => void handleLogout()}
-        />
-      </ScrollView>
-    </SafeAreaView>
+            <Text style={shared.amount}>
+              {formatMoney(account.balance)}
+            </Text>
+
+            <Text style={shared.muted}>
+              •••• {account.accountNumber.slice(-4)}
+            </Text>
+
+            <Text style={shared.credit}>
+              {account.status === 'ACTIVE' ? 'Activa' : account.status}
+            </Text>
+          </Pressable>
+        ))
+      )}
+
+      <Button
+        title="Cerrar sesión"
+        variant="danger"
+        loading={loggingOut}
+        onPress={() => void handleLogout()}
+      />
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  container: {
-    padding: 24,
-    gap: 16,
-  },
-  greeting: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: colors.text,
-  },
-  subtitle: {
-    color: colors.muted,
-    fontSize: 15,
-  },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 20,
-    gap: 14,
-  },
-  cardTitle: {
-    color: colors.muted,
-    fontWeight: '600',
-  },
-  name: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: colors.text,
-  },
-  error: {
-    color: colors.danger,
-  },
-});
