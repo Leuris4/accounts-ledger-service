@@ -12,7 +12,9 @@ export class CreateTransactionInput {
 
   @Field()
   @IsString()
-  @Matches(MONEY_PATTERN)
+  @Matches(MONEY_PATTERN, {
+    message: 'Amount must be a valid monetary value with up to two decimal places',
+  })
   amount!: string;
 
   @Field(() => TransactionType)
